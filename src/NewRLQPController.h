@@ -850,6 +850,7 @@ struct NewRLQPController_DLLAPI NewRLQPController : public mc_control::fsm::Cont
   /// Auto-disarm above this measured joint velocity (rad/s), 0 = off. A runaway
   /// reaches saturation in ~400 ms, faster than an operator can react.
   double runawayDisarmVel_ = 0.0;
+  double runawayDisarmRatio_ = 0.0; // > 0: disarm when a joint exceeds this fraction of its URDF velocity limit
 
   /** @brief ONNX runtime wrapper for running policy inference. */
   std::unique_ptr<RLPolicyInterface> rlPolicy;

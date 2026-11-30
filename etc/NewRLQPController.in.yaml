@@ -4906,6 +4906,7 @@ policies:
     # temps (max cheville tangage 8.1, roulis 12.3 rad/s, model_31500 sur 0.5-4 cm). Banc de simulation
     # seulement ; ces pics sont a corriger avant tout essai sur le robot.
     runaway_disarm_vel: 16.0
+    runaway_disarm_ratio: 1.0   # per joint, the robot URDF velocity limit (knee 5.98, hip P 6.11, ankle P 6.53 rad/s); the QP caps at 0.95
     # Echelles du run de tracking, tirees des metadonnees de l'ONNX. Le genou
     # vaut 0.0081 ici contre 0.0075 sur l'index 1 : ne pas recopier l'autre bloc.
     action_scale:
@@ -5147,6 +5148,7 @@ policies:
     # temps (max cheville tangage 8.1, roulis 12.3 rad/s, model_31500 sur 0.5-4 cm). Banc de simulation
     # seulement ; ces pics sont a corriger avant tout essai sur le robot.
     runaway_disarm_vel: 16.0
+    runaway_disarm_ratio: 1.0   # per joint, the robot URDF velocity limit (knee 5.98, hip P 6.11, ankle P 6.53 rad/s); the QP caps at 0.95
     # Echelles du run de tracking, tirees des metadonnees de l'ONNX. Le genou
     # vaut 0.0081 ici contre 0.0075 sur l'index 1 : ne pas recopier l'autre bloc.
     action_scale:

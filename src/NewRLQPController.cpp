@@ -277,16 +277,29 @@ bool NewRLQPController::run()
   // Runaway guard. The feedforward/servo instability grows ~1.38 per tick and
   // saturates in under 400 ms, so no operator can catch it; disarm on the
   // measured velocity, which is the quantity that actually breaks the hardware.
-  if(policyArmed_ && runawayDisarmVel_ > 0.0)
+  // runaway_disarm_ratio: per joint, a fraction of the URDF velocity limit (Leo 2026-11-30).
+  if(policyArmed_ && (runawayDisarmVel_ > 0.0 || runawayDisarmRatio_ > 0.0))
   {
     const auto & rr = realRobot(robots()[0].name());
     double vmax = 0.0;
-    for(int i = 0; i < nbActuatedJoints; ++i)
+    for(int i = 0; i < nbActuatedJoints && policyArmed_; ++i)
     {
       const int k = rr.jointIndexByName(jointNames[i]);
-      if(!rr.mbc().alpha[k].empty()) { vmax = std::max(vmax, std::abs(rr.mbc().alpha[k][0])); }
+      if(rr.mbc().alpha[k].empty()) { continue; }
+      const double v = std::abs(rr.mbc().alpha[k][0]);
+      vmax = std::max(vmax, v);
+      if(runawayDisarmRatio_ > 0.0 && !rr.vu()[k].empty())
+      {
+        const double lim = runawayDisarmRatio_ * rr.vu()[k][0];
+        if(std::isfinite(lim) && lim > 0.0 && v > lim)
+        {
+          policyArmed_ = false;
+          mc_rtc::log::error("[NewRLQPController] RUNAWAY: {} |alpha| {:.2f} > {:.2f} rad/s ({:.0f} % of its URDF limit), "
+                             "policy DISARMED", jointNames[i], v, lim, 100.0 * runawayDisarmRatio_);
+        }
+      }
     }
-    if(vmax > runawayDisarmVel_)
+    if(policyArmed_ && runawayDisarmVel_ > 0.0 && vmax > runawayDisarmVel_)
     {
       policyArmed_ = false;
       mc_rtc::log::error("[NewRLQPController] RUNAWAY: |alpha| {:.2f} > {:.2f} rad/s, policy DISARMED",
@@ -716,6 +729,18 @@ void NewRLQPController::initializeRobot()
   postureAccelMax_    = config_("policies")[currentPolicyIndex]("posture_accel_max", 200.0);
   postureFeedforward_ = config_("policies")[currentPolicyIndex]("posture_feedforward", false);
   runawayDisarmVel_   = config_("policies")[currentPolicyIndex]("runaway_disarm_vel", 0.0);
+  runawayDisarmRatio_ = config_("policies")[currentPolicyIndex]("runaway_disarm_ratio", 0.0);
+  if(runawayDisarmRatio_ > 0.0)
+  {
+    const auto & rb = robots()[0];
+    std::string lims;
+    for(int i = 0; i < nbActuatedJoints; ++i)
+    {
+      const int k = rb.jointIndexByName(jointNames[i]);
+      if(!rb.vu()[k].empty()) { lims += fmt::format(" {} {:.1f}", jointNames[i], runawayDisarmRatio_ * rb.vu()[k][0]); }
+    }
+    mc_rtc::log::info("[NewRLQPController] runaway guard per joint (rad/s):{}", lims);
+  }
   // Banc autonome : cles de PREMIER niveau, pas dans le bloc de la politique --
   // le banc pilote le controleur, pas une politique particuliere.
   // Banc autonome : par VARIABLES D'ENVIRONNEMENT, pas par la configuration.
