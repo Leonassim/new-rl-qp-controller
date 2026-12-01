@@ -84,7 +84,8 @@ trap 'cleanup; [ -n "$CHILD" ] && kill -TERM "$CHILD" 2>/dev/null && wait "$CHIL
 if [ -n "${RLQP_BOXES:-}" ]; then
   unset RLQP_STAIRS  # flat ground for obs_format 11's analytic scan; the vision's sim camera reads RLQP_BOXES
 else
-  export RLQP_STAIRS="$CX 0 0 $H $T $N $P"
+  # RLQP_STAIRS_DX: stairs declared to the controller this far (m, x) from the scene's, a wrong map (bench)
+  export RLQP_STAIRS="$(python3 -c "print(round($CX + ${RLQP_STAIRS_DX:-0}, 4))") 0 0 $H $T $N $P"
 fi
 if [ "${RLQP_VISION:-0}" = 1 ]; then
   export RLQP_BENCH_POLICY_INDEX=${RLQP_BENCH_POLICY_INDEX:-23}
