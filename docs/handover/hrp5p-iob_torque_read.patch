@@ -1,0 +1,48 @@
+From b99f308029091896d1d5be8d914d893af311dfa4 Mon Sep 17 00:00:00 2001
+From: ThomasDuvinage <t.duvinage@outlook.fr>
+Date: Thu, 6 Aug 2026 22:16:09 +0900
+Subject: [PATCH] read joint torque from 0x6077 instead of 0x6078
+
+Current actual value (0x6078) reads 0 on every drive while Torque actual
+value (0x6077) carries real signed data, so state.torque was always 0 and
+bodystat showed 0.000 on every joint. Verified on the robot servo-on:
+LKneeP 0x0056, RKneeP 0x004b, LCrotchY 0xffe3.
+
+GetTorque() already applies torqueConst, so scale by gearRatio alone.
+---
+ iob/TransListenerImpl.cpp | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/iob/TransListenerImpl.cpp b/iob/TransListenerImpl.cpp
+index 9287a4d..f641a16 100644
+--- a/iob/TransListenerImpl.cpp
++++ b/iob/TransListenerImpl.cpp
+@@ -45,7 +45,7 @@ void TransListenerImpl::motors2joints()
+ 		int id = m_joints[i].id;
+ 		double angle = 0;
+ 		double speed = 0;
+-                double current = 0;
++                double torque = 0;
+ 		joint_param &param = m_iob->param[id];
+ 		const std::vector<DeviceMotor *>& motors = m_joints[i].drivers;
+ 		DeviceMotor *encoder = m_joints[i].encoder;
+@@ -54,11 +54,14 @@ void TransListenerImpl::motors2joints()
+ 		if (!motors.size()) continue;
+ 		for (unsigned int j=0; j<motors.size(); j++){
+ 			DeviceMotor *dev = motors[j];
+-                        current += dev->GetCurrent();
++			// 0x6078 (Current actual value) reads 0 on these drives,
++			// 0x6077 (Torque actual value) does not. GetTorque() already
++			// applies torqueConst, so scale by gearRatio only.
++                        torque += dev->GetTorque();
+ 		}
+ 		m_iob->state.angle[id]       = reset_windup(id, angle);
+ 		m_iob->state.speed[id]       = speed;
+-		m_iob->state.torque[id]      = param.gearRatio*param.torqueConst*current;
++		m_iob->state.torque[id]      = param.gearRatio*torque;
+ 	}
+ }
+ 
+-- 
+2.43.0
+

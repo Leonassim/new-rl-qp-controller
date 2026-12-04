@@ -1,0 +1,7 @@
+- [RHPS1 torque=0 debug — SOLVED](rhps1_torque_debug.md) — PDO 0x6078 (current) dead, 0x6077 (torque) works; fix = use GetTorque() with gearRatio only (not torqueConst); proven on hardware servo-ON; AUXANGLE=0 still open
+- [RHPS1 working rules](rhps1_working_rules.md) — non-negotiable: no abrupt hardware action, never kill a process without asking, no Co-Authored-By: Claude, position-controlled robot
+- [RHPS1 torque calc & actuator limits](rhps1_torque_calc_and_actuator_limits.md) — hand-calc'd knee torques (23-41 N·m), real actuator limits (21.4 cont / 42.6 peak N·m), backdrivability open Q, sim effort_limit mismatch
+- [RHPS1 rl_controller](rhps1_rl_controller.md) — NewRLQPController arch, QP vs bypass paths, torque projection gotchas, install pitfall, ONNX/obs-dims deployment pipeline
+- [RHPS1 superbuild build notes](rhps1_superbuild_build.md) — real-robot-safe branch config layering, pinned deps, recurring CMake gotchas
+- [RHPS1 PC state snapshot 2026-07-31](rhps1_pc_state_snapshot.md) — stale processes on ports 2809/2810, EtherCAT NIC PCI mismatch, PPC deploy-key blocker (time-sensitive, re-verify)
+- [RHPS1 RViz/GUI ports](rhps1_rviz_gui_ports.md) — RViz uses DDS/ROS topics, mc_rtc GUI is TCP 4242/4343 — don't conflate when SSH-tunneling

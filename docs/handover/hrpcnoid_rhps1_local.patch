@@ -1,0 +1,33 @@
+diff --git a/hrpsys_mc_rtc.in.sh b/hrpsys_mc_rtc.in.sh
+index a0b988c..e4277c4 100755
+--- a/hrpsys_mc_rtc.in.sh
++++ b/hrpsys_mc_rtc.in.sh
+@@ -8,6 +8,12 @@ export LIBC_FATAL_STDERR_=1
+ # it means an unsanitized rtcd is loading a sanitized shared object.
+ export PATH=@OPENHRP_DIR@/bin:@HRPSYS_BASE_PREFIX@/bin:$PATH
+ 
++# Superbuild config (Plugins: mc_joystick_plugin, LoadUserConfiguration: false,
++# etc. -- see mc_rtc_superbuild.yaml). Prepended, not assigned, so an explicit
++# MC_RTC_CONTROLLER_CONFIG already in the environment or a one-off -f still
++# wins (MC_RTC_CONTROLLER_CONFIG is applied last-to-first: first entry wins).
++export MC_RTC_CONTROLLER_CONFIG="@HRPSYS_BASE_PREFIX@/etc/mc_rtc_superbuild.yaml${MC_RTC_CONTROLLER_CONFIG:+:${MC_RTC_CONTROLLER_CONFIG}}"
++
+ # Setup ROS
+ source @MC_RTC_SRCDIR@/../catkin_ws/install/setup.bash
+ 
+diff --git a/scripts/nocnoid.py b/scripts/nocnoid.py
+index 4a9e518..e6bd894 100644
+--- a/scripts/nocnoid.py
++++ b/scripts/nocnoid.py
+@@ -220,6 +220,11 @@ def connectMCControl():
+   connectPorts(cta.port("q"),                mc.port("qIn")) # use cta instead of rh for joint angles
+   connectPorts(sh.port("qOut"),              mc.port("qInit"))
+   connectPorts(rh.port("tau"),               mc.port("taucIn"))
++  # Measured joint velocity. Without this connection mc_rtc's
++  # robot.encoderVelocities() stays empty, so EncoderObserver can only
++  # differentiate the position (encoderFiniteDifferences), and asking it for
++  # "encoderVelocities" throws and deactivates MCControl mid-run.
++  connectPorts(rh.port("dq"),                mc.port("alphaIn"))
+   connectPorts(rh.port("gsensor"),           mc.port("accIn"))
+   connectPorts(rh.port("gyrometer"),         mc.port("rateIn"))
+   connectPorts(rh.port("rfsensor"),          mc.port("RightFootForceSensor"))
