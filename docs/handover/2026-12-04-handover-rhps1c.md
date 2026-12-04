@@ -62,7 +62,9 @@ Détail : `docs/2026-11-04-force-sensors.md` (résumé EN) et `docs/2026-11-04-r
 
 - Le 2026-08-06, mesure servo ON avec l'`io_main` de `~/workspace` : PDO 0x6078 (Current actual value) = 0, PDO 0x6077 (Torque actual value) non nul (LKneeP 0x0056, RKneeP 0x004b, LCrotchY 0xffe3). Correctif : commit `b99f308` (`state.torque = gearRatio*GetTorque()`), jamais poussé. Fichier : `docs/handover/hrp5p-iob_torque_read.patch`.
 - **Ce commit n'est plus sur la branche** : `reset` sur `origin/topic/EC-master3.2-rhps1` le 2026-08-07 10:46. Il reste dans le reflog (clone sanbox uniquement). Le source utilise donc `GetCurrent()` (0x6078).
-- **Contradiction non expliquée** : le 2026-11-04, avec ce source (donc 0x6078) et le servo ON, `bodystat` et le log mc_rtc ont donné des courants non nuls (genoux ~1 à 2 A). À explorer : quelle `libBodySignalLib.so` charge vraiment `io_main` (`~/workspace/install/lib` 2,1 Mo md5 3817921e… ou `~/sanbox_leo/workspace/install/lib` 3,9 Mo md5 523b06e5…, selon `LD_LIBRARY_PATH`), état des drivers, mode.
+- **La vraie correction est le PR #19 (fusionné), pas `b99f308`** : `isri-aist/rhps1-iob` PR #19 « TransListenerEx: fill state.torque from 0x6077 » (ouvert par Leonassim le 2026-08-07, fusionné le 2026-08-12 dans `topic/upgrade-ecmaster3.2`, merge `aecd9b9`, commit `dcd8a40`, un seul fichier `TransListenerEx.hpp`). Le robot RHPS1 utilise `TransListenerEx` (dépôt `rhps1-iob`, dossier `iob/RHPS1`), dont `motors2joints()` **remplace** celui de la base `hrp5p-iob` : il ne remplissait que les angles, donc `state.torque` restait à 0. Modifier `GetCurrent()`/`GetTorque()` dans la base (`b99f308`, ou l'édition faite dans `~/rl_deploy` du PC de contrôle actuel) n'a donc **aucun effet** sur ce robot. Le PR calcule `torque = Σ GetRatedCurrent() * Torque_RData_ / 1e3` (0x6077, en ampères) puis `state.torque[id] = gearRatio*torqueConst*t`. Il note aussi que `GetCurrent()` (0x6078) vaut 0 et que `GetTorque()` donnait exactement 0 (le `torqueConstant_` interne du driver).
+- **Ce PC** : `~/sanbox_leo/workspace/devel/hrp5p-iob/iob/RHPS1` (= `rhps1-iob`, branche `topic/upgrade-ecmaster3.2`, HEAD `f5bf6c9`) contient ce remplissage (`TransListenerEx.hpp` lignes ~250-291). C'est pourquoi les courants étaient non nuls le 2026-11-04. Le clone `~/workspace/devel/hrp5p-iob/iob/RHPS1` ne contient pas ce code (0 occurrence de `Torque_RData_`) : un `io_main` construit avec lui garde `torque = 0`. La contradiction notée plus haut est donc résolue.
+- **Pour un autre PC** : mettre à jour `iob/RHPS1` (`rhps1-iob`) sur `topic/upgrade-ecmaster3.2` après le merge `aecd9b9`, puis reconstruire et relancer `io_main` ; ne pas patcher `TransListenerImpl.cpp`. Mon `hrp5p-iob_torque_read.patch` est inutile pour le courant. L'autre PC (`aed9590`, branche RHPS1 du dépôt `hrp5p-iob`) doit vérifier que son `iob/RHPS1` est bien un `rhps1-iob` à jour.
 - Avec le servo OFF le courant est 0 par construction : toujours regarder la colonne `SRV` d'abord.
 - La colonne « torque » de `bodystat` est un **courant en ampères** (gearRatio et torqueConst valent 1 dans le VRML). Pour un genou en entraînement direct : `couple (N·m) = I × 210 × 0.101 = I × 21.2`. Ne pas mettre ces valeurs dans le VRML (gearRatio sert aussi à la commande). Pour les articulations à vérin (hanche P/R, cheville P/R) la conversion dépend de l'angle.
 - `AUXANGLE` vaut 0 sur tous les drivers, servo ON ou OFF : anomalie séparée, ouverte.
@@ -93,7 +95,7 @@ Détail : `docs/2026-11-04-force-sensors.md` (résumé EN) et `docs/2026-11-04-r
 
 ## 9. Échanges avec d'autres sessions Claude (2026-11-25 à 2026-11-27)
 
-- Une session du PC actuel de contrôle voulait reproduire la lecture du courant. Informations données : voir §5. Elle prévoit de construire son propre `io_main` dans `~/rl_deploy` avec `hrp5p-iob_torque_read.patch` puis `hrp5p-iob_force_gain.patch` (ordre conseillé ; les deux s'appliquent sur `a28a148`).
+- Une session du PC actuel de contrôle voulait reproduire la lecture du courant. Informations données : voir §5. Elle prévoit de construire son propre `io_main` dans `~/rl_deploy` avec le gain de force (`hrp5p-iob_force_gain.patch`, s'applique sur `a28a148`). Pour le courant, `hrp5p-iob_torque_read.patch` ne suffit pas (voir §5 : le code utile est dans `rhps1-iob`, PR #19).
 - Pour reproduire le gain des capteurs gauche sur un autre PC : patch + `force_gain.dat` + rebuild + restart d'`io_main`.
 
 ## 10. À faire / ouvert
@@ -102,7 +104,7 @@ Détail : `docs/2026-11-04-force-sensors.md` (résumé EN) et `docs/2026-11-04-r
 2. Corriger le rapport capteurs de force (§3, dernier point).
 3. Lire `CountPerForce` au démarrage d'`io_main` pour la cause du +12 % gauche.
 4. Refaire la balance du pied gauche avec le gain actif.
-5. Expliquer pourquoi le courant est non nul depuis le 11-04 avec `GetCurrent()` (§5) ; vérifier la bibliothèque chargée.
+5. (Résolu) Courant : voir §5, PR #19 de `rhps1-iob`. Reste à faire sur l'autre PC : mettre `iob/RHPS1` à jour et reconstruire.
 6. Origine de l'asymétrie de charge gauche/droite (tests proposés dans le rapport FR §8 : cale, pas de roulis de cheville, rotation de 180°, jig, inclinomètre).
 7. `AUXANGLE` = 0.
 8. Offsets articulaires : le zéro Elmo (« click 0 » sur le jig) plus `offset.dat` pourraient se cumuler : non résolu.
