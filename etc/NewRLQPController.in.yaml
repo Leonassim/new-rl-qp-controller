@@ -24,9 +24,54 @@ robots:
 #
 # Briefly disabled on 2026-08-07 to test whether self-collision explained the
 # QP-vs-bypass gap. It did not; restored.
+# Explicit copy of mc_hrp5_p's minimalSelfCollisions (src/mc_hrp5_p.cpp,
+# 35 pairs, iDist 0.02 / sDist 0.01), instead of `useMinimal: true`, so that
+# ONE pair family can differ: R/Larm_Link2 - Chest_Link2 at 6 mm / 2 mm.
+# Why (2026-12-04, mc_mujoco, policy 2026-12-01_13-16-26): the policy's q0
+# puts Rarm_Link2 at 8.5 mm from Chest_Link2 (sch hulls), inside the module's
+# 10 mm sDist, so the QP could never reach q0 -- right shoulder pinned at
+# 10.0 mm, robot fell 11.7 s after arming, every run. Unconstrained, the policy
+# rests the arm at 4.7 mm (min 4.6 mm walking); at 6 / 2 mm the trajectory is
+# identical to the unconstrained one and the pair still stops a real approach.
+# Keep in sync with the module if its list changes.
 collisions:
 - type: collision
-  useMinimal: true
+  collisions:
+    - {body1: Rarm_Link3, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rarm_Link4, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rarm_Link6, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rhand_Link0_Plan2, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rarm_Link2, body2: Chest_Link2, iDist: 0.006, sDist: 0.002, damping: 0.0}
+    - {body1: Rarm_Link3, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rarm_Link4, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rarm_Link6, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rhand_Link0_Plan2, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rarm_Link6, body2: Rleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rhand_Link0_Plan2, body2: Rleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rarm_Link4, body2: Rleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rindex_Link2, body2: Rleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rmiddle_Link2, body2: Rleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rthumb_Link2, body2: Rleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link3, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link4, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link6, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Lhand_Link0_Plan2, body2: Body, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link2, body2: Chest_Link2, iDist: 0.006, sDist: 0.002, damping: 0.0}
+    - {body1: Larm_Link3, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link4, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link6, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Lhand_Link0_Plan2, body2: Chest_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link6, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Lhand_Link0_Plan2, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Larm_Link4, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Lindex_Link2, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Lmiddle_Link2, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Lthumb_Link2, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rleg_Link2, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rleg_Link2, body2: Lleg_Link3, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rleg_Link3, body2: Lleg_Link2, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rleg_Link3, body2: Lleg_Link3, iDist: 0.02, sDist: 0.01, damping: 0.0}
+    - {body1: Rleg_Link5, body2: Lleg_Link5, iDist: 0.02, sDist: 0.01, damping: 0.0}
 
 ObserverPipelines:
 - name: Pipeline
@@ -89,14 +134,34 @@ policy_path: [
   # de reglages partage plus bas. Bascule depuis la GUI, policy desarmee.
   "@RL_POLICY_INSTALL_PREFIX@/push7.onnx",
   "@RL_POLICY_INSTALL_PREFIX@/angmom.onnx",
-  # index 2 : push11 (run 2026-10-21_12-15-08), meme famille et meme
-  # action_scale que push7 (metadonnees de l'onnx et bloc actions du env.yaml
-  # identiques), meme chaine iob / PostureTask a l'entrainement.
-  "@RL_POLICY_INSTALL_PREFIX@/push11.onnx",
+  # index 2 : side (run 2026-10-28_15-04-55), meme famille que
+  # push_qmes_retarget (integrate_from_measured a l'entrainement, meme
+  # action_scale), plus des poussees longues et une pose par defaut avec
+  # +-0.045 rad de roulis de hanche / cheville (lue dans l'onnx).
+  "@RL_POLICY_INSTALL_PREFIX@/push_side5.onnx",
   # index 3 : push_qmes_retarget (run 2026-10-22_19-21-07), meme famille que
   # push7 mais entrainee avec integrate_from_measured (cible re-seedee sur la
   # position mesuree a chaque tick QP), cf. son bloc en fin de liste.
   "@RL_POLICY_INSTALL_PREFIX@/push_qmes_retarget.onnx",
+  # index 4 : push_low (run 2026-11-11_13-59-23), famille push_qmes_retarget
+  # (integrate_from_measured, posture K=1600) mais effort_limit RCP 400 /
+  # LCP 200 a l'entrainement (au lieu de 500/500). action_scale lue dans l'onnx.
+  "@RL_POLICY_INSTALL_PREFIX@/push_low.onnx",
+  # index 5 : new2 (run 2026-11-13_00-52-16), memes reglages que push_low
+  # (integrate_from_measured, posture K=1600, RCP 400 / LCP 200). action_scale
+  # et q0 lues dans l'onnx (identiques a push_low).
+  "@RL_POLICY_INSTALL_PREFIX@/new2.onnx",
+  # index 6 : run 2026-12-01_13-16-26 (mjlab-simplify d362aa9b), servo iob
+  # comme new2 mais action en POSITION (q_rl = q0 + scale * a), policy a 5 ms
+  # (decimation 5 * 1 ms), PostureTask K=1600 sans refVel. action_scale et q0
+  # lues dans l'onnx. Remplace 2026-11-26_16-07-03 (model_7900), meme chaine
+  # mais action_scale ~3x plus petite et commandes vx +-0.2 / vy +-0.15.
+  "@RL_POLICY_INSTALL_PREFIX@/2026-12-01_13-16-26.onnx",
+  # index 7 : run 2026-12-08_18-33-14 (mjlab-simplify, exp1), meme chaine que
+  # l'index 6 (action en POSITION, PostureTask K=1600 sans refVel, iob) mais
+  # policy a 20 ms (decimation 20 * 1 ms). action_scale, q0 et observations
+  # identiques a l'index 6 (env.yaml compare, metadata onnx identiques).
+  "@RL_POLICY_INSTALL_PREFIX@/2026-12-08_18-33-14.onnx",
 ]
 # Exige MainRobot: HRP5P dans mc_rtc.yaml (module mc_hrp5_p).
 default_policy_index: 0
@@ -508,14 +573,57 @@ policies:
   # viennent de chaque onnx. Pour regler angmom a part, remplacer l'alias par
   # un bloc complet.
   - *hrp5p_push_family
-  # index 2 : push11 -- memes reglages que push7 (index 0).
-  - *hrp5p_push_family
+  # index 2 : side -- comme push_qmes_retarget (index 3) : memes reglages que
+  # push7 plus integrate_from_measured.
+  - <<: *hrp5p_push_family
+    integrate_from_measured: true
   # index 3 : push_qmes_retarget -- memes reglages que push7 (env.yaml du run
   # identique hors action_scale, lue dans l'onnx, et poids de reward), plus
   # integrate_from_measured: q_rl = q_mesure + v * 5 ms a chaque tick, sous QP
   # comme en bypass (prioritaire sur qp_reseed_integral).
   - <<: *hrp5p_push_family
     integrate_from_measured: true
+  # index 4 : push_low -- comme push_qmes_retarget, effort_limit RCP 400 / LCP 200
+  # (env.yaml du run).
+  - <<: *hrp5p_push_family
+    integrate_from_measured: true
+    effort_limit: { <<: *hrp5p_effort_limit, RCP: 400, LCP: 200 }
+  # index 5 : new2 -- comme push_low (env.yaml du run).
+  - <<: *hrp5p_push_family
+    integrate_from_measured: true
+    effort_limit: { <<: *hrp5p_effort_limit, RCP: 400, LCP: 200 }
+  # index 6 : 2026-12-01_13-16-26 -- action en position (env.yaml du run :
+  # JointPositionAction use_default_offset, integrate_velocity_target false,
+  # posture_task_filter K=1600 sans vel_feedforward, iob_servo, decimation 5).
+  # refVel reste a 0 (posture_ref_vel false + zero_vel_ref de la famille).
+  # Pas de projection de couple a l'entrainement : torque_feasibility_ratio a
+  # -1, sinon l'observation "actions" recevrait l'action projetee au lieu de
+  # la sortie brute (last_action). Effort RCP 200 / LCP 200, commandes
+  # vx +-0.6, vy +-0.4, wz +-0.8 (env.yaml).
+  - <<: *hrp5p_push_family
+    velocity_action: false
+    policy_step_size: 0.005
+    torque_feasibility_ratio: -1.0
+    vel_target_filter_alpha: 0.0
+    max_vel_x: 0.6
+    max_vel_y: 0.4
+    max_yaw: 0.8
+    effort_limit: { <<: *hrp5p_effort_limit, RCP: 200, LCP: 200 }
+  # index 7 : 2026-12-08_18-33-14 -- env.yaml identique a celui de l'index 6
+  # sauf decimation 20 (policy a 20 ms au lieu de 5 ms) ; le reste du diff est
+  # PPO (init_std 0.5, gamma 0.98, lam 0.9) et les pas de curriculum (x1/4,
+  # comptes en pas d'env). Le filtre PostureTask reste a posture_task_dt 5 ms
+  # a l'entrainement : 4 pas de filtre sur une cible tenue 20 ms, ce que fait
+  # le QP a 5 ms avec q_rl tenu policy_step_size. Seul policy_step_size change.
+  - <<: *hrp5p_push_family
+    velocity_action: false
+    policy_step_size: 0.02
+    torque_feasibility_ratio: -1.0
+    vel_target_filter_alpha: 0.0
+    max_vel_x: 0.6
+    max_vel_y: 0.4
+    max_yaw: 0.8
+    effort_limit: { <<: *hrp5p_effort_limit, RCP: 200, LCP: 200 }
 
 use_async_inference: false
 log_timing: true
