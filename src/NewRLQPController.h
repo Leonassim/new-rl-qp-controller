@@ -638,6 +638,12 @@ struct NewRLQPController_DLLAPI NewRLQPController : public mc_control::fsm::Cont
    *  mc_control::fsm::Controller::run(). */
   void restoreQPVelocity();
 
+  /** @brief Copy robot().mbc().alpha into the TVM robot's dq variable, right
+   *  before the solve. Without it the PostureTask damping term reads a
+   *  current, one-tick-stale or zero velocity depending on the run -- see
+   *  the definition. */
+  void syncTvmVelocity();
+
   /** @brief Stash this tick's true QP-computed velocity into
    *  alphaOutShadow_ and zero robot().mbc().alpha so mc_mujoco's PD sees no
    *  velocity feedforward. Must run after

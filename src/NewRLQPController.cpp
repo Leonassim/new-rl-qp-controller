@@ -10,6 +10,7 @@
 
 #include <RBDyn/MultiBodyConfig.h>
 #include <mc_joystick_plugin/joystick_inputs.h>
+#include <mc_tvm/Robot.h>
 
 NewRLQPController::NewRLQPController(mc_rbdyn::RobotModulePtr rm, double dt, const mc_rtc::Configuration & config)
 : mc_control::fsm::Controller(rm, dt, config, Backend::TVM)
@@ -133,6 +134,29 @@ void NewRLQPController::restoreQPVelocity()
   }
 }
 
+void NewRLQPController::syncTvmVelocity()
+{
+  // mc_tvm::PostureFunction (upstream mc_rtc) computes its velocity from the
+  // TVM robot's dq variable, but only declares an input dependency on
+  // mc_tvm::Robot::Output::FK. dq is copied from mbc().alpha by
+  // mc_tvm::Robot::updateFV, which runs only when some other node of the
+  // graph asks for FV, and in an order that depends on pointer addresses.
+  // With the dynamics constraint removed (constructor), the PostureTask law
+  // a = K (q* - q) - Kv v therefore used, depending on the process launch:
+  //   - no collision constraint: v = 0 always (dq never refreshed), i.e. no
+  //     damping at all -- policy 2026-12-01_13-16-26 fell 0.48 s after arming
+  //     in mc_mujoco;
+  //   - with collisions: the current v (the training law, robot calm) or v
+  //     one tick stale (Kv term delayed 5 ms: 25 Hz roll oscillation, then a
+  //     fall), drawn by ASLR -- `setarch -R mc_mujoco ...` made it repeatable.
+  // Measured on mc_mujoco logs by fitting alphaD against K e - Kv v with the
+  // current / previous / zero velocity: residual exactly 0 for one of the
+  // three, never for a mix. Writing dq here makes it the current velocity on
+  // every run, i.e. the PostureTask filter mjlab trained with. Robot::updateFV
+  // may still run later in the graph: it copies the same mbc().alpha.
+  robot().tvmRobot().alpha()->set(rbd::dofToVector(robot().mb(), robot().mbc().alpha));
+}
+
 void NewRLQPController::zeroAlphaOut()
 {
   // Stash the QP's true just-solved velocity (restoreQPVelocity() puts it
@@ -235,6 +259,9 @@ bool NewRLQPController::run()
     }
   }
 
+  // Last thing before the solve: everything above may have touched
+  // robot().mbc().alpha (restoreQPVelocity() in particular).
+  syncTvmVelocity();
   bool ret = mc_control::fsm::Controller::run(mc_solver::FeedbackType::OpenLoop);
   // Same gate on the bypass path: disarmed means no policy output reaches the
   // robot, whichever mode is configured.
